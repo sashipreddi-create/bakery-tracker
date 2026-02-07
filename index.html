@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bakery Launch">
+<meta name="theme-color" content="#3B2F2F">
+<title>Bakery Launch Tracker</title>
+<link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect fill='%233B2F2F' width='100' height='100' rx='20'/><text y='68' x='50' text-anchor='middle' font-size='55'>🥐</text></svg>">
+<style>
+  :root {
+    --bg: #FDF8F3;
+    --card: #fff;
+    --brown-dark: #3B2F2F;
+    --brown-mid: #5C4033;
+    --brown-light: #8B6F4E;
+    --tan: #D4A574;
+    --cream: #EDE6DD;
+    --green: #6B8E6B;
+    --red: #C17C5E;
+    --blue: #5B7A8E;
+    --purple: #7A6A8E;
+    --mauve: #9B6B8E;
+    --text: #3B2F2F;
+    --text-light: #8B6F4E;
+    --text-muted: #A89B8C;
+    --border: rgba(139,111,78,0.12);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior: none;
+  }
+
+  .header {
+    background: linear-gradient(135deg, #3B2F2F 0%, #5C4033 50%, #8B6F4E 100%);
+    padding: calc(16px + var(--safe-top)) 20px 16px;
+    color: #FDF8F3;
+    text-align: center;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+  .header-icon { font-size: 28px; margin-bottom: 2px; }
+  .header h1 { font-size: 18px; font-weight: 600; letter-spacing: 0.02em; }
+  .header p { font-size: 11px; opacity: 0.7; margin-top: 1px; }
+
+  .progress-bar-wrap {
+    padding: 14px 16px 0;
+    position: sticky;
+    top: 0;
+    z-index: 99;
+    background: var(--bg);
+  }
+  .progress-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px 16px;
+    box-shadow: 0 1px 6px rgba(59,47,47,0.08);
+    border: 1px solid var(--border);
+  }
+  .progress-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .progress-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-light); font-weight: 600; }
+  .progress-count { font-size: 13px; font-weight: 700; color: var(--text); }
+  .progress-track {
+    height: 6px;
+    background: var(--cream);
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--brown-light), var(--tan));
+    border-radius: 3px;
+    transition: width 0.4s ease;
+  }
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin-top: 12px;
+    text-align: center;
+  }
+  .stat-label { font-size: 9px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-light); margin-bottom: 1px; }
+  .stat-value { font-size: 14px; font-weight: 700; color: var(--text); }
+
+  .content { padding: 12px 16px calc(80px + var(--safe-bottom)); }
+
+  .phase-card {
+    background: var(--card);
+    border-radius: 14px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    box-shadow: 0 1px 4px rgba(59,47,47,0.05);
+    overflow: hidden;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .phase-card.expanded {
+    box-shadow: 0 2px 12px rgba(59,47,47,0.1);
+  }
+
+  .phase-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 14px;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    border: none;
+    background: none;
+    width: 100%;
+    text-align: left;
+    font-family: inherit;
+  }
+  .phase-icon { font-size: 22px; flex-shrink: 0; }
+  .phase-info { flex: 1; min-width: 0; }
+  .phase-title { font-size: 14px; font-weight: 700; color: var(--text); line-height: 1.3; }
+  .phase-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .phase-timeline {
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 8px;
+    font-weight: 600;
+  }
+  .phase-progress-mini {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .mini-track {
+    width: 50px;
+    height: 3px;
+    background: var(--cream);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .mini-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.3s ease;
+  }
+  .mini-count { font-size: 10px; color: var(--text-light); }
+  .phase-chevron {
+    font-size: 14px;
+    color: var(--text-light);
+    transition: transform 0.2s;
+    flex-shrink: 0;
+  }
+  .phase-chevron.open { transform: rotate(180deg); }
+
+  .task-list { padding: 0 14px 12px; }
+
+  .task-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid #f3efe9;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    transition: opacity 0.2s;
+  }
+  .task-item:first-child { border-top: 1px solid var(--cream); }
+  .task-item:active { opacity: 0.7; }
+
+  .task-check {
+    width: 22px;
+    height: 22px;
+    border-radius: 6px;
+    border: 2px solid var(--cream);
+    flex-shrink: 0;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+    background: transparent;
+  }
+  .task-check.checked {
+    border-color: transparent;
+  }
+  .task-check svg {
+    width: 13px;
+    height: 13px;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .task-check.checked svg { opacity: 1; }
+
+  .task-text {
+    flex: 1;
+    font-size: 13px;
+    line-height: 1.5;
+    color: var(--text);
+    transition: all 0.2s;
+  }
+  .task-text.done {
+    color: var(--text-muted);
+    text-decoration: line-through;
+  }
+
+  .task-est {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text-light);
+    background: #F5F0E8;
+    padding: 2px 7px;
+    border-radius: 5px;
+    white-space: nowrap;
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  /* Bottom Nav */
+  .bottom-nav {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(255,255,255,0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 16px calc(8px + var(--safe-bottom));
+    gap: 4px;
+    z-index: 100;
+  }
+  .nav-btn {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    padding: 6px 4px;
+    border: none;
+    background: none;
+    cursor: pointer;
+    border-radius: 10px;
+    transition: background 0.15s;
+    font-family: inherit;
+  }
+  .nav-btn:active { background: rgba(139,111,78,0.08); }
+  .nav-btn.active { background: rgba(139,111,78,0.08); }
+  .nav-icon { font-size: 20px; }
+  .nav-label { font-size: 9px; font-weight: 600; color: var(--text-light); letter-spacing: 0.02em; }
+  .nav-btn.active .nav-label { color: var(--brown-dark); }
+
+  /* Views */
+  .view { display: none; }
+  .view.active { display: block; }
+
+  /* Summary cards */
+  .summary-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .summary-card {
+    background: var(--card);
+    border-radius: 14px;
+    padding: 14px;
+    border: 1px solid var(--border);
+    text-align: center;
+  }
+  .summary-card .num { font-size: 26px; font-weight: 800; }
+  .summary-card .label { font-size: 10px; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.06em; margin-top: 2px; }
+
+  .tip-card {
+    background: linear-gradient(135deg, var(--tan) 0%, var(--red) 100%);
+    border-radius: 14px;
+    padding: 16px;
+    color: #fff;
+    margin-bottom: 12px;
+  }
+  .tip-card strong { display: block; margin-bottom: 4px; font-size: 13px; }
+  .tip-card p { font-size: 12px; line-height: 1.5; opacity: 0.92; }
+
+  .resource-item {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .resource-item .r-icon { font-size: 20px; }
+  .resource-item .r-info { flex: 1; }
+  .resource-item .r-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .resource-item .r-url { font-size: 10px; color: var(--text-muted); margin-top: 1px; }
+
+  .menu-item-card {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .menu-item-name { font-size: 13px; font-weight: 600; color: var(--text); }
+  .menu-item-detail { font-size: 11px; color: var(--text-light); margin-top: 3px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .menu-tag {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 4px;
+    font-weight: 600;
+  }
+
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-light);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    margin: 16px 0 8px;
+  }
+  .section-title:first-child { margin-top: 4px; }
+
+  /* Reset button */
+  .reset-btn {
+    display: block;
+    margin: 20px auto;
+    padding: 10px 20px;
+    background: none;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text-muted);
+    font-size: 12px;
+    cursor: pointer;
+    font-family: inherit;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1a1612;
+      --card: #252019;
+      --text: #E8DFD4;
+      --text-light: #A89B8C;
+      --text-muted: #6B6058;
+      --border: rgba(139,111,78,0.2);
+      --cream: #332D25;
+    }
+    .bottom-nav { background: rgba(26,22,18,0.92); }
+    .task-est { background: #332D25; }
+    .mini-track { background: #332D25; }
+    .progress-track { background: #332D25; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app"></div>
+
+<script>
+const PHASES_DATA = [
+  {
+    id: 1, title: "Foundation & Planning", timeline: "Weeks 1–6", icon: "📋", color: "#D4A574",
+    tasks: [
+      { text: "Define concept: 'Modern artisan bakery with South Asian soul'", est: "" },
+      { text: "Pick a name (e.g., 'Saffron & Flour', 'Atta', 'Crumb & Chai')", est: "" },
+      { text: "Write business plan with 6-month cash runway projections", est: "" },
+      { text: "Set startup budget ($75K–$150K+ for Center City)", est: "$75K–150K" },
+      { text: "Research competitors: Metropolitan Bakery, The Bread Room, J'aime, Bakeshop on 20th", est: "" },
+      { text: "Form LLC — register with PA Dept of State", est: "$125" },
+      { text: "Obtain EIN from IRS (free, online)", est: "Free" },
+      { text: "Open business bank account & set up bookkeeping", est: "" },
+      { text: "Consult small business attorney on lease & structure", est: "$1K–3K" },
+      { text: "Explore funding: SBA loans, PIDC, Kiva", est: "" },
+    ],
+  },
+  {
+    id: 2, title: "Location & Lease", timeline: "Weeks 4–10", icon: "📍", color: "#8B6F4E",
+    tasks: [
+      { text: "Scout Center City: target 1,000–1,500 sq ft, high foot traffic", est: "$4K–8K/mo" },
+      { text: "Prioritize former food-service spaces (saves $30K–80K buildout)", est: "" },
+      { text: "Target office-dense areas (Rittenhouse, Wash Sq West, Market East)", est: "" },
+      { text: "Avoid adjacency to Metropolitan (19th St) & Bread Room (Chestnut)", est: "" },
+      { text: "Check zoning via Phila L&I eCLIPSE system", est: "" },
+      { text: "Negotiate lease: TI allowance, 2–3 month abatement, 5+ yr term", est: "" },
+      { text: "Budget lease deposit: 2–4 months rent upfront", est: "$8K–32K" },
+      { text: "Assess buildout: ventilation, grease trap, electrical for ovens", est: "$10K–80K" },
+      { text: "Consider Alt Kitchen (shared kitchen) during buildout", est: "$800/mo" },
+    ],
+  },
+  {
+    id: 3, title: "Permits & Licensing", timeline: "Weeks 6–14", icon: "🏛️", color: "#6B8E6B",
+    tasks: [
+      { text: "Phila BIRT registration", est: "Free" },
+      { text: "Commercial Activity License (CAL) from L&I", est: "$50–300" },
+      { text: "Zoning permit via L&I eCLIPSE", est: "$100–500" },
+      { text: "Building permit (if renovation needed)", est: "$200–1K+" },
+      { text: "Food Safety Certificate — Dept of Public Health", est: "$100–800" },
+      { text: "Food facility health inspection & permit", est: "$200–600" },
+      { text: "Certificate of Occupancy", est: "$250+" },
+      { text: "Food Handler's Permits (you + all staff)", est: "$10–100/ea" },
+      { text: "PA Seller's Permit (sales tax)", est: "Free" },
+      { text: "Sign permit from L&I", est: "$20–50" },
+      { text: "Fire Department approval", est: "$150–400" },
+      { text: "Dumpster placement permit", est: "$10–100/wk" },
+      { text: "DBA / Fictitious Name Registration", est: "$70" },
+    ],
+  },
+  {
+    id: 4, title: "Buildout & Equipment", timeline: "Weeks 10–18", icon: "🔧", color: "#7A6A8E",
+    tasks: [
+      { text: "Hire contractor — 3+ bids, verify Phila license", est: "Varies" },
+      { text: "Convection/deck ovens (sourdough + lamination capacity)", est: "$5K–25K" },
+      { text: "Planetary/spiral mixers", est: "$500–2K" },
+      { text: "Proofing cabinet & dough sheeter (for croissants, cruffins)", est: "$2K–5K" },
+      { text: "Walk-in refrigeration & freezer", est: "$3K–8K" },
+      { text: "Display cases — invest well (drives impulse buys)", est: "$1K–5K" },
+      { text: "Espresso machine + grinder (commercial grade)", est: "$3K–8K" },
+      { text: "Smallwares: pans, racks, tools, packaging", est: "$1K–3K" },
+      { text: "POS system with online pre-ordering (Toast/Square)", est: "$0–2K" },
+      { text: "Interior: Instagram-worthy, South Asian–modern aesthetic", est: "$2K–10K" },
+      { text: "Open kitchen / viewing window for customers", est: "" },
+      { text: "Pass final health & fire inspections", est: "" },
+    ],
+  },
+  {
+    id: 5, title: "Menu Development", timeline: "Weeks 14–20", icon: "🥐", color: "#C17C5E",
+    tasks: [
+      { text: "Sourdough croissants (plain, almond, seasonal) — $5–6.50", est: "~72% margin" },
+      { text: "Cruffins (cardamom, ube, espresso) — $6.00", est: "~70% margin" },
+      { text: "Stuffed cookies (brown butter, tahini date) — $4.50", est: "~75% margin" },
+      { text: "Mochi donuts (matcha, black sesame, mango lassi) — $4.50", est: "~74% margin" },
+      { text: "Seasonal Danish rotation (sweet + South Asian–inspired savory)", est: "~68% margin" },
+      { text: "House sourdough loaf (local flour) — $9.00", est: "~65% margin" },
+      { text: "Seeded multigrain & focaccia rotation — $7–8.50", est: "~65% margin" },
+      { text: "Weekend naan / paratha specials — $5.00 (unique!)", est: "~72% margin" },
+      { text: "Espresso program (La Colombe / ReAnimator) — $4.50–6.50", est: "~82% margin" },
+      { text: "House masala chai — $5.50 (key differentiator)", est: "~85% margin" },
+      { text: "Lunch sandwiches on house bread (3–4 rotating) — $12–15", est: "~55% margin" },
+      { text: "Savory hand pies (chicken tikka, mushroom gruyère) — $7", est: "~65% margin" },
+      { text: "Custom bento cakes (48hr advance) — $45–120", est: "~60% margin" },
+      { text: "Office catering platters — $50–150", est: "~55% margin" },
+      { text: "Test all recipes with focus group & refine", est: "$500–1K" },
+      { text: "Food cost every item — target 30–35% blended cost", est: "" },
+      { text: "Design menu boards & printed menus", est: "$200–500" },
+    ],
+  },
+  {
+    id: 6, title: "Operations & Hiring", timeline: "Weeks 16–22", icon: "⚙️", color: "#5B7A8E",
+    tasks: [
+      { text: "Source suppliers (Restaurant Depot, local mills, SA importers)", est: "$3K–10K" },
+      { text: "Hire head baker ($20–25/hr) — lamination + sourdough skills", est: "" },
+      { text: "Hire counter/barista staff ($15–18/hr + tips)", est: "" },
+      { text: "Set up payroll (Gusto/ADP) — budget 8–10% for taxes", est: "" },
+      { text: "Business insurance: GL + product + workers' comp", est: "$2K–5K/yr" },
+      { text: "Branded packaging: bags, boxes, stickers (photogenic!)", est: "$500–2K" },
+      { text: "Set up utilities: gas, electric, water, internet", est: "" },
+      { text: "Food waste & recycling procedures (Phila mandate)", est: "" },
+      { text: "Set up bread subscription / weekly sourdough club", est: "" },
+      { text: "Plan evening workshops: sourdough 101, naan making, pizza nights", est: "" },
+    ],
+  },
+  {
+    id: 7, title: "Marketing & Launch", timeline: "Weeks 20–26", icon: "🚀", color: "#9B6B8E",
+    tasks: [
+      { text: "Brand identity: logo, colors, packaging design", est: "$1K–5K" },
+      { text: "Website with online ordering & bread subscription signup", est: "$500–3K" },
+      { text: "Google Business Profile", est: "Free" },
+      { text: "Instagram & TikTok — BTS content 4–6 wks pre-launch", est: "Free" },
+      { text: "Connect with Philly press (Eater, Foobooz, Billy Penn)", est: "$0–2K" },
+      { text: "Send pastry boxes to 10–15 local influencers", est: "$300–500" },
+      { text: "Soft launch: friends, family, local businesses", est: "$500–1K" },
+      { text: "Grand opening: free chai + mini pastries, music", est: "$1K–3K" },
+      { text: "Set up DoorDash, UberEats, Grubhub", est: "Commission" },
+      { text: "Join Center City District & Chamber of Commerce", est: "$200–500" },
+      { text: "Office catering outreach — sample boxes to nearby buildings", est: "$500–1K" },
+      { text: "Loyalty program from day one", est: "$0–50/mo" },
+    ],
+  },
+];
+
+const RESOURCES = [
+  { icon: "🏛️", name: "Phila L&I — eCLIPSE Permits", url: "phila.gov/departments/department-of-licenses-and-inspections/" },
+  { icon: "🍽️", name: "Phila Food Business Licensing", url: "phila.gov/services/.../food-businesses/" },
+  { icon: "🧑‍🏫", name: "SCORE Philadelphia — Free Mentoring", url: "score.org/philadelphia" },
+  { icon: "👨‍🍳", name: "Alt Kitchen — Shared Kitchen", url: "altkitchen.co" },
+  { icon: "💰", name: "PIDC — Small Business Financing", url: "pidcphila.com" },
+  { icon: "🏪", name: "The Bread Room (competitor)", url: "thebreadroomphl.com" },
+  { icon: "🥖", name: "Metropolitan Bakery (competitor)", url: "metropolitanbakery.com" },
+];
+
+// State
+let state = loadState();
+let currentView = 'tasks';
+let expandedPhase = state.lastExpanded || 1;
+
+function loadState() {
+  try {
+    const s = localStorage.getItem('bakery_tracker_v2');
+    return s ? JSON.parse(s) : { completed: {}, lastExpanded: 1 };
+  } catch { return { completed: {}, lastExpanded: 1 }; }
+}
+
+function saveState() {
+  try { localStorage.setItem('bakery_tracker_v2', JSON.stringify(state)); } catch {}
+}
+
+function toggleTask(phaseId, taskIdx) {
+  const key = `${phaseId}-${taskIdx}`;
+  if (state.completed[key]) delete state.completed[key];
+  else state.completed[key] = true;
+  saveState();
+  render();
+}
+
+function getStats() {
+  let total = 0, done = 0;
+  PHASES_DATA.forEach(p => {
+    p.tasks.forEach((_, i) => {
+      total++;
+      if (state.completed[`${p.id}-${i}`]) done++;
+    });
+  });
+  return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+function getPhaseStats(phaseId) {
+  const phase = PHASES_DATA.find(p => p.id === phaseId);
+  let total = phase.tasks.length, done = 0;
+  phase.tasks.forEach((_, i) => { if (state.completed[`${phaseId}-${i}`]) done++; });
+  return { total, done, pct: total ? Math.round((done / total) * 100) : 0 };
+}
+
+function setView(v) {
+  currentView = v;
+  render();
+}
+
+function togglePhase(id) {
+  expandedPhase = expandedPhase === id ? null : id;
+  state.lastExpanded = expandedPhase;
+  saveState();
+  render();
+}
+
+function resetAll() {
+  if (confirm('Reset all progress? This cannot be undone.')) {
+    state.completed = {};
+    saveState();
+    render();
+  }
+}
+
+function render() {
+  const stats = getStats();
+  const app = document.getElementById('app');
+
+  // Determine next phase
+  let nextPhase = null;
+  for (const p of PHASES_DATA) {
+    const ps = getPhaseStats(p.id);
+    if (ps.done < ps.total) { nextPhase = p; break; }
+  }
+
+  app.innerHTML = `
+    <div class="header">
+      <div class="header-icon">🥐</div>
+      <h1>Bakery Launch Tracker</h1>
+      <p>Center City Philadelphia</p>
+    </div>
+
+    <div class="progress-bar-wrap">
+      <div class="progress-card">
+        <div class="progress-top">
+          <span class="progress-label">Overall Progress</span>
+          <span class="progress-count">${stats.done}/${stats.total} · ${stats.pct}%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" style="width:${stats.pct}%"></div>
+        </div>
+        <div class="stats-row">
+          <div><div class="stat-label">Budget</div><div class="stat-value">$75K–175K</div></div>
+          <div><div class="stat-label">Timeline</div><div class="stat-value">6 months</div></div>
+          <div><div class="stat-label">Avg Ticket</div><div class="stat-value">$11–14</div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="content">
+      <div class="view ${currentView === 'tasks' ? 'active' : ''}" id="view-tasks">
+        ${PHASES_DATA.map(phase => {
+          const ps = getPhaseStats(phase.id);
+          const isOpen = expandedPhase === phase.id;
+          return `
+            <div class="phase-card ${isOpen ? 'expanded' : ''}" style="${isOpen ? `border-color:${phase.color};` : ''}">
+              <button class="phase-header" onclick="togglePhase(${phase.id})">
+                <span class="phase-icon">${phase.icon}</span>
+                <div class="phase-info">
+                  <div class="phase-title">${phase.title}</div>
+                  <div class="phase-meta">
+                    <span class="phase-timeline" style="background:${phase.color}15;color:${phase.color}">${phase.timeline}</span>
+                    <div class="phase-progress-mini">
+                      <div class="mini-track"><div class="mini-fill" style="width:${ps.pct}%;background:${phase.color}"></div></div>
+                      <span class="mini-count">${ps.done}/${ps.total}</span>
+                    </div>
+                  </div>
+                </div>
+                <span class="phase-chevron ${isOpen ? 'open' : ''}">▾</span>
+              </button>
+              ${isOpen ? `
+                <div class="task-list">
+                  ${phase.tasks.map((task, idx) => {
+                    const isDone = !!state.completed[`${phase.id}-${idx}`];
+                    return `
+                      <div class="task-item" onclick="toggleTask(${phase.id},${idx})">
+                        <div class="task-check ${isDone ? 'checked' : ''}" style="${isDone ? `background:${phase.color};border-color:${phase.color}` : ''}">
+                          <svg viewBox="0 0 12 12" fill="none" stroke="white" stroke-width="2" stroke-linecap="round"><path d="M2 6l3 3 5-5"/></svg>
+                        </div>
+                        <span class="task-text ${isDone ? 'done' : ''}">${task.text}</span>
+                        ${task.est ? `<span class="task-est">${task.est}</span>` : ''}
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              ` : ''}
+            </div>
+          `;
+        }).join('')}
+        <button class="reset-btn" onclick="resetAll()">Reset All Progress</button>
+      </div>
+
+      <div class="view ${currentView === 'menu' ? 'active' : ''}" id="view-menu">
+        <div class="tip-card">
+          <strong>🎯 Your Positioning</strong>
+          <p>Modern artisan bakery with South Asian soul — sourdough-forward, globally-inspired pastries, specialty chai & coffee. Filling a gap nobody in Center City serves.</p>
+        </div>
+
+        <div class="section-title">🥐 Signature Pastries</div>
+        ${[
+          { n: "Sourdough Croissants", p: "$5–6.50", m: "72%", t: "🔥" },
+          { n: "Cruffins (cardamom, ube, espresso)", p: "$6.00", m: "70%", t: "🔥" },
+          { n: "Stuffed Cookies (tahini date, PB&J)", p: "$4.50", m: "75%", t: "🔥" },
+          { n: "Mochi Donuts (matcha, mango lassi)", p: "$4.50", m: "74%", t: "🔥" },
+          { n: "Seasonal Danish Rotation", p: "$5.50–6.50", m: "68%", t: "📈" },
+        ].map(i => menuCard(i)).join('')}
+
+        <div class="section-title">🍞 Bread Program</div>
+        ${[
+          { n: "House Sourdough Loaf (local flour)", p: "$9.00", m: "65%", t: "🔥" },
+          { n: "Seeded Multigrain Batard", p: "$8.50", m: "63%", t: "📈" },
+          { n: "Focaccia Rotation (za'atar, rosemary)", p: "$7.00", m: "68%", t: "📈" },
+          { n: "Weekend Naan / Paratha (UNIQUE!)", p: "$5.00", m: "72%", t: "⭐" },
+        ].map(i => menuCard(i)).join('')}
+
+        <div class="section-title">☕ Drinks</div>
+        ${[
+          { n: "Espresso Drinks (local roaster)", p: "$4.50–6.50", m: "82%", t: "📈" },
+          { n: "House Masala Chai", p: "$5.50", m: "85%", t: "⭐" },
+          { n: "Golden Milk / Turmeric Latte", p: "$5.50", m: "84%", t: "📈" },
+        ].map(i => menuCard(i)).join('')}
+
+        <div class="section-title">🥪 Lunch</div>
+        ${[
+          { n: "Sandwiches on House Bread (3–4 rotating)", p: "$12–15", m: "55%", t: "📈" },
+          { n: "Savory Hand Pies (chicken tikka, mushroom)", p: "$7.00", m: "65%", t: "📈" },
+        ].map(i => menuCard(i)).join('')}
+
+        <div class="section-title">🎂 Specials</div>
+        ${[
+          { n: "Custom Bento Cakes (48hr advance)", p: "$45–120", m: "60%", t: "📈" },
+          { n: "Office Catering Platters", p: "$50–150", m: "55%", t: "📈" },
+        ].map(i => menuCard(i)).join('')}
+      </div>
+
+      <div class="view ${currentView === 'info' ? 'active' : ''}" id="view-info">
+        <div class="summary-grid">
+          <div class="summary-card"><div class="num" style="color:var(--tan)">${stats.pct}%</div><div class="label">Complete</div></div>
+          <div class="summary-card"><div class="num" style="color:var(--green)">${stats.total - stats.done}</div><div class="label">Remaining</div></div>
+          <div class="summary-card"><div class="num" style="color:var(--blue)">$75K+</div><div class="label">Min Budget</div></div>
+          <div class="summary-card"><div class="num" style="color:var(--purple)">6mo</div><div class="label">Timeline</div></div>
+        </div>
+
+        ${nextPhase ? `
+          <div class="tip-card">
+            <strong>${nextPhase.icon} Up Next: ${nextPhase.title}</strong>
+            <p>${nextPhase.timeline} — ${getPhaseStats(nextPhase.id).done}/${getPhaseStats(nextPhase.id).total} tasks done. Keep going!</p>
+          </div>
+        ` : `
+          <div class="tip-card" style="background:linear-gradient(135deg, var(--green), var(--blue))">
+            <strong>🎉 All tasks complete!</strong>
+            <p>Time to open those doors and start baking.</p>
+          </div>
+        `}
+
+        <div class="section-title">🔗 Key Resources</div>
+        ${RESOURCES.map(r => `
+          <div class="resource-item">
+            <span class="r-icon">${r.icon}</span>
+            <div class="r-info">
+              <div class="r-name">${r.name}</div>
+              <div class="r-url">${r.url}</div>
+            </div>
+          </div>
+        `).join('')}
+
+        <div class="section-title" style="margin-top:20px">💡 Key Opportunities</div>
+        ${[
+          { icon: "🌶️", title: "South Asian Fusion", desc: "Zero CC bakeries blend SA flavors with artisan technique" },
+          { icon: "🔥", title: "Sourdough Everything", desc: "Go beyond bread: SD croissants, cookies, pizza nights" },
+          { icon: "💪", title: "Health-Conscious Options", desc: "Protein muffins, gut-health positioning, reduced sugar" },
+          { icon: "🌙", title: "Evening Programming", desc: "Workshops, pizza nights, collabs — doubles rev/sq ft" },
+          { icon: "📱", title: "Tech-Forward Ordering", desc: "Pre-orders, bread subscriptions, loyalty app" },
+        ].map(o => `
+          <div class="resource-item">
+            <span class="r-icon">${o.icon}</span>
+            <div class="r-info">
+              <div class="r-name">${o.title}</div>
+              <div class="r-url" style="color:var(--text-light)">${o.desc}</div>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+
+    <div class="bottom-nav">
+      <button class="nav-btn ${currentView === 'tasks' ? 'active' : ''}" onclick="setView('tasks')">
+        <span class="nav-icon">✅</span>
+        <span class="nav-label">Tasks</span>
+      </button>
+      <button class="nav-btn ${currentView === 'menu' ? 'active' : ''}" onclick="setView('menu')">
+        <span class="nav-icon">🥐</span>
+        <span class="nav-label">Menu</span>
+      </button>
+      <button class="nav-btn ${currentView === 'info' ? 'active' : ''}" onclick="setView('info')">
+        <span class="nav-icon">📊</span>
+        <span class="nav-label">Overview</span>
+      </button>
+    </div>
+  `;
+}
+
+function menuCard(item) {
+  return `
+    <div class="menu-item-card">
+      <div class="menu-item-name">${item.t} ${item.n}</div>
+      <div class="menu-item-detail">
+        <span class="menu-tag" style="background:#F5F0E8;color:var(--brown-mid)">${item.p}</span>
+        <span class="menu-tag" style="background:#EDF5ED;color:var(--green)">~${item.m} margin</span>
+      </div>
+    </div>
+  `;
+}
+
+render();
+</script>
+</body>
+</html>
